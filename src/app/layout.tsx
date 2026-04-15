@@ -44,7 +44,17 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
     title: "قرآن",
   },
+  icons: {
+    icon: [
+      { url: "/logo/logo.png?v=4" },
+      { url: "/logo/logo.png?v=4", sizes: "32x32", type: "image/png" },
+    ],
+    apple: "/logo/logo.png?v=4",
+  }
+
+
 };
+
 
 export const viewport: Viewport = {
   themeColor: "#050505",
@@ -67,24 +77,45 @@ export default function RootLayout({
       lang="ar"
       dir="rtl"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      style={{ overflowX: 'hidden', width: '100vw' }}
     >
-      <body className="h-screen overflow-hidden bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+      <body 
+        className="h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground"
+        style={{ overflowX: 'clip', width: '100%', maxWidth: '100%', touchAction: 'pan-y' }}
+      >
+
+        <div className="absolute inset-0 pointer-events-none overflow-hidden w-full h-full">
+          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[150px] opacity-40 animate-pulse" />
+          <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-secondary/5 rounded-full blur-[150px] opacity-40" />
+        </div>
+
+        <link rel="icon" href="/logo/logo.png?v=4" type="image/png" sizes="32x32" />
+        <link rel="apple-touch-icon" href="/logo/logo.png?v=4" />
+
+
         <EditorProvider>
           {children}
         </EditorProvider>
         <Script id="register-sw" strategy="afterInteractive">
           {`
             if ('serviceWorker' in navigator) {
-              window.addEventListener('load', function() {
-                navigator.serviceWorker.register('/sw.js').then(function(registration) {
-                  console.log('ServiceWorker registration successful');
-                }, function(err) {
-                  console.log('ServiceWorker registration failed: ', err);
+              const register = () => {
+                navigator.serviceWorker.register('/sw.js').then((reg) => {
+                  console.log('SW Registered');
+                }).catch((err) => {
+                  console.log('SW Registration Failed', err);
                 });
-              });
+              };
+              if (document.readyState === 'complete') {
+                register();
+              } else {
+                window.addEventListener('load', register);
+              }
             }
           `}
         </Script>
+        <link rel="apple-touch-icon" href="/icon-192.png" />
+
       </body>
     </html>
   );

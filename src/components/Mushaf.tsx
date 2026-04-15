@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { Play, Pause, Book, Headphones, ChevronRight, Search, LayoutGrid, X, Volume2 } from "lucide-react";
+import React, { useState, useEffect, useRef, memo } from "react";
+import { Play, Pause, Book, Headphones, ChevronRight, Search, LayoutGrid, X, Volume2, Bookmark, User } from "lucide-react";
+import { RECITERS } from "@/data/reciters";
 import { useEditor } from "@/store/useEditor";
 import surahsData from "@/data/surahs.json";
 import { getAudioUrl } from "@/lib/quranUtils";
@@ -13,7 +14,10 @@ export function Mushaf() {
   const [loading, setLoading] = useState(false);
   const [playingAyah, setPlayingAyah] = useState<number | null>(null);
   const [search, setSearch] = useState("");
+  const [showReciterPicker, setShowReciterPicker] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+
+  const selectedReciter = RECITERS.find(r => r.id === state.reciterId) || RECITERS[0];
 
   useEffect(() => {
     if (!selectedSurah) return;
@@ -21,7 +25,6 @@ export function Mushaf() {
       setLoading(true);
       setSurahContent(null);
       try {
-        // Updated URL with fields=text_uthmani to ensure the Arabic text is returned
         const response = await fetch(`https://api.quran.com/api/v4/verses/by_chapter/${selectedSurah}?language=ar&words=false&fields=text_uthmani&translations=131&per_page=500`);
         const data = await response.json();
         
@@ -29,7 +32,7 @@ export function Mushaf() {
 
         const formattedVerses = data.verses.map((v: any) => ({
             id: v.verse_number,
-            text: v.text_uthmani || v.text_indopak || "نص الآية غير متوفر", // Fallback text
+            text: v.text_uthmani || v.text_indopak || "نص الآية غير متوفر",
             translation: v.translations?.[0]?.text.replace(/<[^>]*>?/gm, '') || ""
         }));
 
@@ -67,64 +70,71 @@ export function Mushaf() {
 
   if (!selectedSurah) {
     return (
-      <div className="flex flex-col h-full bg-[#050505] animate-in fade-in duration-500 overflow-hidden">
-        {/* Compact Header with Search */}
-        {/* Redundant header hidden as requested to use the new fixed top bar instead */}
-        {/* <header className="p-6 md:px-12 border-b border-white/5 bg-[#050505]/40 backdrop-blur-xl shrink-0">
-             ... header content ...
-        </header> */}
+      <div className="flex flex-col h-full animate-in fade-in duration-700 bg-transparent">
+
+        
+        {/* Search Bar */}
+        <div className="py-4 px-6 md:px-12 shrink-0">
+
+            <div className="max-w-4xl mx-auto relative group">
+                <Search className="absolute right-6 top-1/2 -translate-y-1/2 text-white/20 group-focus-within:text-primary transition-all transition-colors duration-500" />
+                <input 
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="ابحث عن سورة... (الفاتحة، البقرة...)"
+                    className="w-full bg-white/[0.03] border border-white/5 rounded-[2rem] py-5 pr-16 pl-8 text-white outline-none focus:border-primary/20 focus:bg-white/[0.05] transition-all text-right font-arabic text-lg"
+                />
+            </div>
+        </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-6 md:p-12 no-scrollbar overscroll-contain">
-            <div className="max-w-7xl mx-auto flex flex-col gap-8 pb-20">
+        <div key="surah-list-container" className="flex-1 overflow-y-auto p-4 md:px-12 pb-32 no-scrollbar custom-scrollbar">
+
+
+            <div className="max-w-7xl mx-auto flex flex-col gap-6">
                 
-                {/* Continue Reading Bookmark Section */}
                 {state.bookmark && (
-                    <div className="bg-primary/5 border border-primary/20 rounded-3xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 animate-pulse">
+                    <div className="premium-card p-8 flex flex-col md:flex-row items-center justify-between gap-8 bg-primary/[0.03] border-primary/20">
                         <div className="flex items-center gap-6">
-                            <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
-                                 <Book className="w-8 h-8" />
+                            <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center text-primary shadow-lg">
+                                 <Bookmark className="w-8 h-8 fill-current" />
                             </div>
                             <div className="text-right">
-                                <h4 className="text-primary font-bold text-sm uppercase tracking-widest">وردك الحالي (متابعة القراءة)</h4>
+                                <h4 className="text-primary font-bold text-[10px] uppercase tracking-[0.3em] mb-1">وردك الحالي</h4>
                                 <p className="text-2xl font-bold text-white font-arabic">سورة {surahsData.find(s => s.id.toString() === state.bookmark?.surahId)?.name} - آية {state.bookmark.ayahId}</p>
                             </div>
                         </div>
                         <button 
                             onClick={() => setSelectedSurah(state.bookmark?.surahId || "1")}
-                            className="bg-primary text-black px-8 py-4 rounded-2xl font-bold text-sm hover:scale-105 transition-all shadow-xl shadow-primary/20"
+                            className="bg-primary text-black px-10 py-4 rounded-2xl font-bold text-sm hover:scale-105 active:scale-95 transition-all shadow-xl shadow-primary/20"
                         >
                             انتقل للآية الآن
                         </button>
                     </div>
                 )}
 
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-4 md:gap-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-6">
                     {filteredSurahs.map((surah) => (
                         <button 
                             key={surah.id}
                             onClick={() => setSelectedSurah(surah.id.toString())}
-                            className={`group relative flex flex-col items-center gap-3 transition-all duration-300 hover:-translate-y-1 active:scale-95 ${state.bookmark?.surahId === surah.id.toString() ? 'ring-2 ring-primary rounded-xl' : ''}`}
+                            className={`group relative flex flex-col gap-3 p-4 premium-card border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:scale-[1.02] hover:border-primary/20 transition-all duration-500 ease-out ${state.bookmark?.surahId === surah.id.toString() ? 'border-primary/30 bg-primary/[0.03]' : ''}`}
                         >
-                             <div 
-                                className="aspect-[3/4.2] w-full bg-transparent rounded-xl border-l-4 border-[#d4af37]/40 shadow-xl relative overflow-hidden flex flex-col items-center justify-center p-3"
-                                style={{
-                                    backgroundImage: "url('/mushaf-cover.png')",
-                                    backgroundSize: "cover",
-                                    backgroundPosition: "center",
-                                }}
-                            >
-                                <div className="absolute inset-2 border border-[#d4af37]/10 rounded-lg" />
-                                <div className="relative z-10 w-16 h-16 border border-[#d4af37]/20 rounded-full flex flex-col items-center justify-center bg-black/20 backdrop-blur-sm group-hover:border-[#d4af37]/60 transition-all">
-                                    <span className="text-lg font-bold text-black font-arabic">{surah.name}</span>
-                                </div>
-                                <div className="absolute bottom-4 text-center">
-                                    <p className="text-[#d4af37]/40 text-[9px] font-bold uppercase tracking-widest">{surah.id}</p>
-                                </div>
+                            <div className="w-9 h-9 rounded-lg bg-white/5 border border-white/5 flex items-center justify-center text-[9px] font-bold text-white/20 group-hover:text-primary transition-all">
+                                {surah.id.toString().padStart(3, '0')}
+                            </div>
+                            <div className="text-right flex-1">
+                                <h3 className="text-lg font-bold text-white font-arabic group-hover:text-primary-foreground transition-colors leading-tight">{surah.name}</h3>
+                                <p className="text-[9px] text-white/10 font-bold uppercase tracking-widest mt-0.5">{surah.transliteration}</p>
+                            </div>
+                            <div className="flex items-center justify-between mt-1 pt-3 border-t border-white/5">
+                                <span className="text-[8px] text-white/10 font-bold">{surah.total_verses} آية</span>
+                                <ChevronRight className="w-3 h-3 text-white/10 group-hover:text-primary transition-all group-hover:translate-x-0.5" />
                             </div>
                         </button>
                     ))}
                 </div>
+
             </div>
         </div>
       </div>
@@ -132,57 +142,92 @@ export function Mushaf() {
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#050505] animate-in slide-in-from-left duration-700 relative overflow-hidden">
-      <header className="shrink-0 p-4 md:p-6 bg-black/40 backdrop-blur-2xl border-b border-white/5 flex items-center justify-between z-40">
+    <div className="flex flex-col h-full animate-reveal relative overflow-hidden bg-transparent">
+      <header className="shrink-0 p-5 glass-effect border-b border-white/5 flex items-center justify-between z-40 mx-4 mt-2 rounded-2xl relative">
           <button 
             onClick={() => setSelectedSurah(null)}
-            className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-white/40 hover:text-white transition-all"
+            className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all border border-white/10 shrink-0"
           >
-            <ChevronRight className="w-6 h-6" />
+            <ChevronRight className="w-7 h-7 cursor-pointer" />
           </button>
-          <div className="text-center">
-              <h2 className="text-xl font-bold text-white font-arabic gold-shimmer bg-clip-text">سورة {surahContent?.name || "..."}</h2>
+
+          <div className="text-center flex-1">
+              <h2 className="text-xl md:text-2xl font-bold font-arabic gold-shimmer-pro">سورة {surahContent?.name || "..."}</h2>
+              <p className="text-[9px] text-white/20 font-bold uppercase tracking-widest">{surahContent?.transliteration}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-              <Book className="w-5 h-5" />
+
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-lg cursor-pointer hover:scale-105 active:scale-95 transition-all shrink-0" onClick={() => setShowReciterPicker(!showReciterPicker)}>
+              <User className="w-6 h-6" />
           </div>
+
+          {/* Reciter Selection Overlay */}
+          {showReciterPicker && (
+            <div className="absolute top-24 left-0 right-0 lg:left-auto lg:right-0 lg:w-80 bg-[#0a0a0a]/98 backdrop-blur-2xl border border-white/10 rounded-[2.5rem] shadow-[0_30px_100px_rgba(0,0,0,0.9)] z-[100] p-4 flex flex-col gap-2 max-h-[60vh] overflow-y-auto no-scrollbar animate-in zoom-in-95 duration-300">
+                <div className="p-4 border-b border-white/5 mb-2 text-center">
+                    <p className="text-[10px] text-primary font-bold uppercase tracking-widest">اختر قارئ المصحف</p>
+                </div>
+                {RECITERS.map(reciter => (
+                    <button 
+                        key={reciter.id}
+                        onClick={() => {
+                            updateState({ reciterId: reciter.id });
+                            setShowReciterPicker(false);
+                        }}
+                        className={`flex items-center gap-4 p-4 rounded-2xl transition-all ${state.reciterId === reciter.id ? 'bg-primary/10 border border-primary/20 text-primary' : 'hover:bg-white/5 text-white/40'}`}
+                    >
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center bg-white/5 ${state.reciterId === reciter.id ? 'text-primary' : 'text-white/20'}`}>
+                            <User className="w-5 h-5" />
+                        </div>
+                        <span className="font-arabic font-bold text-sm text-right flex-1">{reciter.name}</span>
+                    </button>
+                ))}
+            </div>
+          )}
       </header>
 
-      <div className="flex-1 overflow-y-auto p-6 md:p-16 pb-48 no-scrollbar scroll-smooth overscroll-contain">
-          <div className="max-w-3xl mx-auto">
+      <div key={`surah-verses-${selectedSurah}`} className="flex-1 overflow-y-auto p-6 md:p-12 pb-32 no-scrollbar custom-scrollbar overscroll-contain">
+
+
+
+
+
+          <div className="max-w-4xl mx-auto">
             {loading ? (
-                 <div className="flex flex-col items-center justify-center p-20 gap-6">
-                    <div className="w-12 h-12 border-2 border-primary/10 border-t-primary rounded-full animate-spin" />
+                 <div className="flex flex-col items-center justify-center p-32 gap-6">
+                    <div className="w-14 h-14 border-2 border-primary/10 border-t-primary rounded-full animate-spin" />
+                    <span className="text-xs text-white/20 font-bold uppercase tracking-widest">تحميل السورة...</span>
                 </div>
             ) : (
-                <div className="flex flex-col gap-12 md:gap-20">
+                <div className="flex flex-col gap-12 md:gap-24">
+                    {/* Bismillah placeholder if needed could go here */}
                     {surahContent?.verses.map((verse: any) => (
                         <div 
                             key={verse.id} 
                             id={`verse-${verse.id}`}
-                            className={`group cursor-pointer relative transition-all duration-700 p-6 rounded-3xl ${playingAyah === verse.id ? 'bg-primary/[0.05]' : 'hover:bg-white/[0.01]'}`}
+                            className={`group relative transition-all duration-700 p-5 md:p-8 rounded-[2rem] border ${playingAyah === verse.id ? 'bg-primary/[0.04] border-primary/30 shadow-2xl shadow-primary/5' : 'bg-white/[0.01] border-transparent hover:border-white/10'}`}
                         >
-                            <div className="flex items-center justify-between mb-4 opacity-0 group-hover:opacity-100 transition-opacity">
+
+                            <div className="flex items-center justify-between mb-8">
                                 <button 
                                     onClick={() => updateState({ bookmark: { surahId: selectedSurah, ayahId: verse.id } })}
-                                    className={`flex items-center gap-2 px-3 py-1 rounded-full border text-[10px] font-bold transition-all ${state.bookmark?.surahId === selectedSurah && state.bookmark?.ayahId === verse.id ? 'bg-primary border-primary text-black' : 'border-white/10 text-white/40 hover:bg-white/10'}`}
+                                    className={`flex items-center gap-3 px-5 py-2 rounded-full border text-[11px] font-bold transition-all ${state.bookmark?.surahId === selectedSurah && state.bookmark?.ayahId === verse.id ? 'bg-primary border-primary text-black' : 'border-white/10 text-white/30 hover:bg-white/5'}`}
                                 >
-                                    <Book className="w-3 h-3" />
-                                    <span>{state.bookmark?.surahId === selectedSurah && state.bookmark?.ayahId === verse.id ? 'تم حفظ الورد' : 'حفظ كورد حالي'}</span>
+                                    <Bookmark className="w-3.5 h-3.5" />
+                                    <span className="font-arabic">{state.bookmark?.surahId === selectedSurah && state.bookmark?.ayahId === verse.id ? 'تم حفظ الورد' : 'حفظ كورد'}</span>
                                 </button>
-                                <div className="text-[10px] text-white/20 font-bold uppercase tracking-widest">آية {verse.id}</div>
+                                <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-[11px] font-bold text-white/20 font-mono tracking-tighter shadow-inner">{verse.id}</div>
                             </div>
 
                             <p 
                                 onClick={() => toggleAudio(verse.id)}
-                                className={`text-right text-3xl md:text-5xl leading-[2.2] transition-all duration-700 ${playingAyah === verse.id ? 'text-primary drop-shadow-[0_0_20px_rgba(212,175,55,0.3)] scale-[1.02]' : 'text-white font-arabic'}`}
+                                className={`text-right text-4xl md:text-6xl leading-[2.1] cursor-pointer transition-all duration-1000 ${playingAyah === verse.id ? 'text-white' : 'text-white/80'}`}
                             >
                                 {verse.text}
                             </p>
                             
-                            <div onClick={() => toggleAudio(verse.id)} className={`mt-8 overflow-hidden transition-all duration-700 ${playingAyah === verse.id ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
-                                <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 relative text-right">
-                                    <p className="text-base text-white/40 leading-relaxed font-arabic">
+                            <div className={`mt-10 overflow-hidden transition-all duration-1000 ${playingAyah === verse.id ? 'max-h-96 opacity-100 translate-y-0' : 'max-h-0 opacity-0 translate-y-4'}`}>
+                                <div className="p-8 rounded-[2rem] bg-primary/[0.02] border border-primary/10 relative text-right">
+                                    <p className="text-lg md:text-xl text-white/50 leading-relaxed font-arabic font-medium italic">
                                         {verse.translation}
                                     </p>
                                 </div>
@@ -191,24 +236,6 @@ export function Mushaf() {
                     ))}
                 </div>
             )}
-          </div>
-      </div>
-
-      {/* Audio Player Bar */}
-      <div className={`fixed bottom-24 left-1/2 -translate-x-1/2 w-[95%] max-w-xl z-50 transition-all duration-700 ${playingAyah ? 'translate-y-0 opacity-100 shadow-2xl' : 'translate-y-20 opacity-0 pointer-events-none'}`}>
-          <div className="bg-[#0a0a0a] border border-white/10 rounded-3xl p-4 flex items-center justify-between backdrop-blur-2xl">
-              <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                      <Volume2 className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="text-right">
-                      <p className="text-sm font-bold text-white font-arabic">آية {playingAyah} - سورة {surahContent?.name}</p>
-                  </div>
-              </div>
-              <div className="flex items-center gap-2">
-                  <button onClick={() => toggleAudio(playingAyah!)} className="p-3 bg-primary rounded-2xl text-black hover:scale-105 transition-all"><Pause className="w-5 h-5" /></button>
-                  <button onClick={() => setPlayingAyah(null)} className="p-3 bg-white/5 rounded-2xl text-white/40"><X className="w-5 h-5" /></button>
-              </div>
           </div>
       </div>
 

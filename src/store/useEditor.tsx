@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
 interface EditorState {
-  view: "video" | "mushaf" | "prayers" | "library";
+  view: "video" | "mushaf" | "prayers" | "library" | "daily";
   surahId: string;
   startAyah: number;
   endAyah: number;
@@ -13,6 +13,8 @@ interface EditorState {
   fontSize: number;
   fontWeight: number;
   bookmark?: { surahId: string; ayahId: number };
+  activeSettingsPrayer: string | null;
+  isHydrated: boolean; // New flag to track initialization
 }
 
 interface EditorContextType {
@@ -22,33 +24,42 @@ interface EditorContextType {
 
 const EditorContext = createContext<EditorContextType | undefined>(undefined);
 
+const initialState: Omit<EditorState, 'isHydrated'> = {
+  view: "video",
+  surahId: "1",
+  startAyah: 1,
+  endAyah: 7,
+  backgroundUrl: "https://videos.pexels.com/video-files/4458517/4458517-hd_1080_1920_25fps.mp4",
+  reciterId: "afasy",
+  textColor: "#ffffff",
+  fontSize: 50,
+  fontWeight: 700,
+  activeSettingsPrayer: null,
+};
+
 export function EditorProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<EditorState>({
-    view: "video",
-    surahId: "1",
-    startAyah: 1,
-    endAyah: 7,
-    backgroundUrl: "https://videos.pexels.com/video-files/4458517/4458517-hd_1080_1920_25fps.mp4",
-    reciterId: "afasy",
-    textColor: "#ffffff",
-    fontSize: 50,
-    fontWeight: 700,
+    ...initialState,
+    isHydrated: false,
   });
 
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    // Load from localStorage only on client after mount
     const saved = localStorage.getItem("quran_editor_state");
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        setState(parsed);
+        if (parsed && typeof parsed === 'object') {
+          setState(prev => ({ ...prev, ...parsed, isHydrated: true }));
+          return;
+        }
       } catch (e) {
         console.error("Failed to parse saved state", e);
       }
     }
+    setState(prev => ({ ...prev, isHydrated: true }));
   }, []);
 
   // Save to localStorage whenever state changes, but only after loading initial state
@@ -67,6 +78,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       {children}
     </EditorContext.Provider>
   );
+
 }
 
 export function useEditor() {

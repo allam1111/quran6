@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Download, Loader2, CheckCircle2, AlertCircle, Play } from "lucide-react";
 import { useEditor } from "@/store/useEditor";
 import { useSurahData } from "@/hooks/useSurahData";
+import { RECITERS } from "@/data/reciters";
 
 export function RenderModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { state } = useEditor();
@@ -86,7 +87,8 @@ export function RenderModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
       setMessage("جاري تجهيز الآيات...");
       for (let v of verses) {
         // More stable audio source
-        const sUrl = `https://everyayah.com/data/Alafasy_128kbps/${state.surahId.toString().padStart(3,'0')}${v.id.toString().padStart(3,'0')}.mp3`;
+        const reciter = RECITERS.find(r => r.id === state.reciterId) || RECITERS[0];
+        const sUrl = `https://everyayah.com/data/${reciter.everyAyahServer}/${state.surahId.toString().padStart(3,'0')}${v.id.toString().padStart(3,'0')}.mp3`;
         const audio = new Audio(sUrl);
         audio.crossOrigin = "anonymous";
         

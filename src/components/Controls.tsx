@@ -1,59 +1,57 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useEditor } from "@/store/useEditor";
 import { usePexelsBackgrounds, PexelsMediaItem } from "@/hooks/usePexelsBackgrounds";
+import { RECITERS } from "@/data/reciters";
 
-const RECITERS = [
-  { id: "afasy", name: "مشاري العفاسي" },
-  { id: "abdulbasit", name: "عبد الباسط عبد الصمد" },
-  { id: "maher", name: "ماهر المعيقلي" },
-  { id: "menshawi", name: "محمد صديق المنشاوي" },
-  { id: "ghamadi", name: "سعد الغامدي" },
-  { id: "hudhaify", name: "علي الحذيفي" },
-  { id: "husary", name: "محمود خليل الحصري" },
-  { id: "shuraym", name: "سعود الشريم" },
-  { id: "sudais", name: "عبد الرحمن السديس" },
-  { id: "qatami", name: "ناصر القطامي" },
-  { id: "dussary", name: "ياسر الدوسري" },
-  { id: "ajamy", name: "أحمد العجمي" },
-  { id: "abbad", name: "فارس عباد" },
-  { id: "tablawy", name: "محمد محمود الطبلاوي" },
-];
-
-const FALLBACK_BACKGROUNDS: PexelsMediaItem[] = [
-  {
-    type: "image",
-    src: "https://images.pexels.com/photos/10510781/pexels-photo-10510781.jpeg",
-    poster: "https://images.pexels.com/photos/10510781/pexels-photo-10510781.jpeg",
-  },
-  {
-    type: "image",
-    src: "https://images.pexels.com/photos/1810648/pexels-photo-1810648.jpeg",
-    poster: "https://images.pexels.com/photos/1810648/pexels-photo-1810648.jpeg",
-  },
-  {
-    type: "image",
-    src: "https://images.pexels.com/photos/1688075/pexels-photo-1688075.jpeg",
-    poster: "https://images.pexels.com/photos/1688075/pexels-photo-1688075.jpeg",
-  },
-  {
-    type: "image",
-    src: "https://images.pexels.com/photos/3457842/pexels-photo-3457842.jpeg",
-    poster: "https://images.pexels.com/photos/3457842/pexels-photo-3457842.jpeg",
-  },
+// ============================================================
+// مكتبة خلفيات إسلامية ثابتة — لن تتغير أبداً
+// Static Islamic background library — always shows same results
+// ============================================================
+const STATIC_LIBRARY: PexelsMediaItem[] = [
+  // مساجد
+  { type: "image", src: "https://images.pexels.com/photos/1537086/pexels-photo-1537086.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/2826415/pexels-photo-2826415.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/3214995/pexels-photo-3214995.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg", poster: "" },
+  // مكة والكعبة
+  { type: "image", src: "https://images.pexels.com/photos/6633920/pexels-photo-6633920.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/11589926/pexels-photo-11589926.jpeg", poster: "" },
+  // طبيعة وسماء
+  { type: "image", src: "https://images.pexels.com/photos/1252869/pexels-photo-1252869.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/3408354/pexels-photo-3408354.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/1819649/pexels-photo-1819649.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/2387793/pexels-photo-2387793.jpeg", poster: "" },
+  // نجوم وليل
+  { type: "image", src: "https://images.pexels.com/photos/1624496/pexels-photo-1624496.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/998641/pexels-photo-998641.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/1146134/pexels-photo-1146134.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/2832034/pexels-photo-2832034.jpeg", poster: "" },
+  // صحراء وجبال
+  { type: "image", src: "https://images.pexels.com/photos/21395/pexels-photo.jpg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/847402/pexels-photo-847402.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/1624438/pexels-photo-1624438.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/1366919/pexels-photo-1366919.jpeg", poster: "" },
+  // ماء وبحر
+  { type: "image", src: "https://images.pexels.com/photos/1295036/pexels-photo-1295036.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/3680219/pexels-photo-3680219.jpeg", poster: "" },
+  // خلفيات داكنة فاخرة
+  { type: "image", src: "https://images.pexels.com/photos/1261728/pexels-photo-1261728.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/3876401/pexels-photo-3876401.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/1040499/pexels-photo-1040499.jpeg", poster: "" },
+  { type: "image", src: "https://images.pexels.com/photos/462118/pexels-photo-462118.jpeg", poster: "" },
 ];
 
 export function Controls() {
   const [activeTab, setActiveTab] = useState("bg");
-  const [search, setSearch] = useState("islamic landscape");
-  const [query, setQuery] = useState("islamic landscape");
+  const [bgMode, setBgMode] = useState<"library" | "search">("library");
+  const [search, setSearch] = useState("islamic");
+  const [query, setQuery] = useState("");
   const { state, updateState } = useEditor();
-  const { media, loading, error } = usePexelsBackgrounds(query);
+  const { media, loading } = usePexelsBackgrounds(query);
 
-  const displayMedia = useMemo(() => {
-    return media.length > 0 ? media : FALLBACK_BACKGROUNDS;
-  }, [media]);
+  const displayMedia = bgMode === "library" ? STATIC_LIBRARY : (media.length > 0 ? media : STATIC_LIBRARY);
 
   return (
     <div className="flex flex-col gap-6">
@@ -77,30 +75,59 @@ export function Controls() {
         <div className="absolute inset-0 bg-primary/[0.01] pointer-events-none" />
         
         {activeTab === "bg" && (
-          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <div className="flex items-center gap-3">
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="مثلاً: طبيعة، مكة، نجوم..."
-                className="flex-1 rounded-2xl border border-white/5 bg-black/40 px-5 py-4 text-sm text-white outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/5 transition-all shadow-inner"
-              />
+          <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-8 duration-700">
+            
+            {/* Mode Switcher */}
+            <div className="flex p-1 bg-black/30 rounded-xl border border-white/5 gap-1">
               <button
-                onClick={() => setQuery(search || "islamic landscape")}
-                className="rounded-2xl bg-white/5 px-6 py-4 text-sm font-bold text-white hover:bg-white/10 transition-all border border-white/5"
+                onClick={() => setBgMode("library")}
+                className={`flex-1 py-2 text-[10px] font-bold rounded-lg transition-all duration-300 ${bgMode === "library" ? "bg-primary text-black shadow shadow-primary/20" : "text-white/30 hover:text-white/60"}`}
               >
-                بحث
+                📚 المكتبة الثابتة
+              </button>
+              <button
+                onClick={() => setBgMode("search")}
+                className={`flex-1 py-2 text-[10px] font-bold rounded-lg transition-all duration-300 ${bgMode === "search" ? "bg-primary text-black shadow shadow-primary/20" : "text-white/30 hover:text-white/60"}`}
+              >
+                🔍 بحث إضافي
               </button>
             </div>
 
-            {loading ? (
+            {/* Search bar — only when in search mode */}
+            {bgMode === "search" && (
+              <div className="flex items-center gap-3">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && setQuery(search || "islamic")}
+                  placeholder="مثلاً: مكة، نجوم، طبيعة..."
+                  className="flex-1 rounded-2xl border border-white/5 bg-black/40 px-5 py-3 text-sm text-white outline-none focus:border-primary/40 focus:ring-4 focus:ring-primary/5 transition-all shadow-inner"
+                />
+                <button
+                  onClick={() => setQuery(search || "islamic")}
+                  className="rounded-2xl bg-white/5 px-5 py-3 text-sm font-bold text-white hover:bg-primary/20 hover:text-primary transition-all border border-white/5"
+                >
+                  بحث
+                </button>
+              </div>
+            )}
+
+            {/* Label */}
+            {bgMode === "library" && (
+              <p className="text-[10px] text-white/25 text-center tracking-widest uppercase px-2">
+                24 خلفية إسلامية منتقاة — ثابتة دائماً
+              </p>
+            )}
+
+            {/* Grid */}
+            {loading && bgMode === "search" ? (
               <div className="flex flex-col items-center justify-center p-20 gap-4">
                 <div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
-                <span className="text-[10px] text-white/30 uppercase tracking-[0.2em]">Loading Media</span>
+                <span className="text-[10px] text-white/30 uppercase tracking-[0.2em]">جارٍ البحث...</span>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 overflow-y-auto max-h-[350px] pr-2 custom-scrollbar">
-                {displayMedia.slice(0, 16).map((item, index) => (
+                {displayMedia.map((item, index) => (
                   <button
                     key={`${item.src}-${index}`}
                     onClick={() => updateState({ backgroundUrl: item.src })}
@@ -118,11 +145,15 @@ export function Controls() {
                     ) : (
                       <img
                         src={`${item.src}?auto=compress&cs=tinysrgb&dpr=2&h=400&w=300`}
-                        alt="bg"
+                        alt="خلفية"
+                        loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-1000 group-hover/item:scale-110"
                       />
                     )}
                     <div className={`absolute inset-0 bg-black/20 group-hover/item:bg-transparent transition-colors duration-500 ${state.backgroundUrl === item.src ? 'bg-transparent' : ''}`} />
+                    {state.backgroundUrl === item.src && (
+                      <div className="absolute top-2 right-2 w-5 h-5 rounded-full bg-primary flex items-center justify-center text-[9px] font-black text-black shadow-lg">✓</div>
+                    )}
                     {item.type === "video" && (
                       <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-1 text-[9px] font-bold text-white backdrop-blur-md border border-white/10">
                         <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
@@ -135,6 +166,7 @@ export function Controls() {
             )}
           </div>
         )}
+
 
         {activeTab === "reciter" && (
           <div className="flex flex-col gap-3 overflow-y-auto max-h-[400px] pr-2 custom-scrollbar animate-in fade-in slide-in-from-bottom-8 duration-700">

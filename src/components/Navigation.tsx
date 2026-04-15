@@ -1,23 +1,29 @@
 "use client";
 
 import React from "react";
-import { Video, BookOpen, Clock, Settings, Headphones } from "lucide-react";
+import { Video, BookOpen, Clock, Headphones } from "lucide-react";
 import { useEditor } from "@/store/useEditor";
-import { cn } from "@/lib/utils"; // If not available, I'll use a simple utility
 
 export function Navigation() {
   const { state, updateState } = useEditor();
 
   const tabs = [
-    { id: "mushaf" as const, label: "المصحف الشريف", icon: BookOpen },
-    { id: "library" as const, label: "المكتبة الصوتية", icon: Headphones },
-    { id: "prayers" as const, label: "مواقيت الصلاة", icon: Clock },
+    { id: "mushaf" as const, label: "المصحف", icon: BookOpen },
+    { id: "daily" as const, label: "يومياتي", icon: Clock },
+    { id: "library" as const, label: "المكتبة", icon: Headphones },
+    { id: "prayers" as const, label: "المواقيت", icon: Clock },
     { id: "video" as const, label: "صانع الفيديو", icon: Video },
   ];
 
+  const isTransparentNav = state.view === "mushaf" || state.view === "library";
+
+  if (state.activeSettingsPrayer) return null;
+
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 w-full bg-black/80 backdrop-blur-2xl border-t border-white/10 px-6 py-2 md:py-4">
-      <div className="max-w-screen-xl mx-auto flex items-center justify-around md:justify-center md:gap-12">
+    <nav className="fixed bottom-0 left-0 right-0 z-[120] w-full transition-all duration-300">
+      <div className={`px-2 py-2 flex items-center justify-around transition-all bg-black/40 backdrop-blur-2xl border-t border-white/5`}>
+
+
         {tabs.map((tab) => {
           const isActive = state.view === tab.id;
           const Icon = tab.icon;
@@ -26,18 +32,21 @@ export function Navigation() {
             <button
               key={tab.id}
               onClick={() => updateState({ view: tab.id })}
-              className={`flex flex-col md:flex-row items-center gap-1 md:gap-3 transition-all duration-500 relative py-2 ${isActive ? 'text-primary' : 'text-white/40 hover:text-white/60'}`}
+              className={`group flex flex-col items-center gap-1.5 transition-all duration-500 relative py-1 ${isActive ? 'text-primary' : 'text-white/30 hover:text-white/60'}`}
             >
-              <div className={`p-2 rounded-xl transition-all duration-500 ${isActive ? 'bg-primary/10 scale-110' : 'bg-transparent'}`}>
-                <Icon className={`w-6 h-6 md:w-5 md:h-5 ${isActive ? 'drop-shadow-[0_0_8px_rgba(212,175,55,0.5)]' : ''}`} />
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-500 ${isActive ? 'bg-primary/10 scale-110 shadow-lg shadow-primary/5' : 'bg-transparent group-hover:bg-white/5'}`}>
+                <Icon className={`w-4.5 h-4.5 ${isActive ? 'drop-shadow-[0_0_8px_rgba(212,175,55,0.6)]' : ''}`} />
               </div>
-              <span className={`text-[10px] md:text-sm font-bold font-arabic transition-all ${isActive ? 'opacity-100 scale-100' : 'opacity-60 md:opacity-100 scale-95'}`}>
+
+
+              <span className={`text-[9px] font-bold font-arabic transition-all tracking-wider ${isActive ? 'opacity-100' : 'opacity-0 scale-90 translate-y-1'}`}>
                 {tab.label}
               </span>
               
               {isActive && (
-                <div className="absolute -bottom-2 md:-bottom-4 left-1/2 -translate-x-1/2 w-8 h-1 bg-primary rounded-t-full shadow-[0_0_15px_rgba(212,175,55,0.8)] animate-in slide-in-from-bottom-1 duration-500" />
+                <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-primary rounded-full shadow-[0_0_15px_rgba(212,175,55,1)]" />
               )}
+
             </button>
           );
         })}
