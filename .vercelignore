@@ -1,0 +1,7 @@
+# Exclude local render artifacts from Vercel processing
+public/renders/*.mp4
+public/renders/*.json
+node_modules
+.next
+.git
+ اذان
