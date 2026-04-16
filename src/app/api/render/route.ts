@@ -4,11 +4,11 @@ import path from "path";
 import fs from "fs";
 
 export async function POST(req: Request) {
-  const rendersDir = path.resolve("public", "renders");
+  const rendersDir = path.join(process.cwd(), "public", "renders");
   if (!fs.existsSync(rendersDir)) fs.mkdirSync(rendersDir, { recursive: true });
 
   const jobId = Date.now();
-  const configPath = path.resolve(rendersDir, `config-${jobId}.json`);
+  const configPath = path.join(rendersDir, `config-${jobId}.json`);
 
   try {
     const body = await req.json();
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     };
     fs.writeFileSync(configPath, JSON.stringify(renderConfig));
 
-    const scriptPath = path.resolve("render.mjs");
+    const scriptPath = path.join(process.cwd(), "render.mjs");
     console.log(`>> API: Starting Render Job #${jobId}...`);
     const command = `node "${scriptPath}" "${configPath}"`;
 
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
       const child = exec(command, {
         maxBuffer: 50 * 1024 * 1024, // 50MB buffer for logs
         timeout: 10 * 60 * 1000,     // 10 minutes max
-        cwd: path.resolve("."),
+        cwd: process.cwd(),
       });
 
       let stderr = "";
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
     });
 
     // Verify output file exists
-    const outputPath = path.resolve(rendersDir, outputName);
+    const outputPath = path.join(rendersDir, outputName);
     if (!fs.existsSync(outputPath)) {
       throw new Error("الفيديو لم يتم إنشاؤه بنجاح");
     }
